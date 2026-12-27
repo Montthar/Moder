@@ -1,0 +1,6 @@
+{
+  "name": "استوديو قناتي",
+  "description": "استوديو ذكي لإنشاء أفكار وسيناريوهات وحزم نشر فيديوهات يوتيوب وجدولتها وإدارة القناة تلقائياً",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

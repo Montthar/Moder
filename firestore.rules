@@ -1,0 +1,195 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidVideoFormat(value) {
+      return value in ['SHORTS', 'LONG_FORM', 'TUTORIAL', 'STORY', 'REVIEW'];
+    }
+
+    function isValidVideoStatus(value) {
+      return value in ['DRAFT', 'READY', 'SCHEDULED', 'PUBLISHED'];
+    }
+
+    function isValidLogCategory(value) {
+      return value in ['AI_CREATE', 'SCHEDULE', 'PUBLISH', 'CHANNEL'];
+    }
+
+    function isValidStringList(items, maxLen) {
+      return items is list &&
+             items.size() <= maxLen &&
+             (items.size() == 0 || items[0] is string);
+    }
+
+    function isValidChannelProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.channelName is string && data.channelName.size() >= 1 && data.channelName.size() <= 100 &&
+             data.niche is string && data.niche.size() <= 120 &&
+             data.defaultStyle is string && isValidVideoFormat(data.defaultStyle) &&
+             data.targetAudience is string && data.targetAudience.size() <= 200 &&
+             data.publishingTone is string && data.publishingTone.size() <= 80 &&
+             data.autopilotEnabled is bool &&
+             data.videosPerWeek is int && data.videosPerWeek >= 1 && data.videosPerWeek <= 14 &&
+             data.preferredPublishHour is int && data.preferredPublishHour >= 0 && data.preferredPublishHour <= 23 &&
+             isValidStringList(data.preferredDays, 7) &&
+             data.youtubeLinked is bool &&
+             (!('youtubeChannelId' in data) || (data.youtubeChannelId is string && data.youtubeChannelId.size() <= 100)) &&
+             (!('youtubeHandle' in data) || (data.youtubeHandle is string && data.youtubeHandle.size() <= 100)) &&
+             (!('subscriberCount' in data) || (data.subscriberCount is int && data.subscriberCount >= 0)) &&
+             (!('videoCount' in data) || (data.videoCount is int && data.videoCount >= 0)) &&
+             (!('viewCount' in data) || (data.viewCount is int && data.viewCount >= 0)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidVideoProject(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 300 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             isValidStringList(data.altTitles, 5) &&
+             data.hook is string && data.hook.size() <= 600 &&
+             data.script is string && data.script.size() <= 15000 &&
+             data.description is string && data.description.size() <= 5000 &&
+             isValidStringList(data.tags, 25) &&
+             isValidStringList(data.scenes, 20) &&
+             data.thumbnailText is string && data.thumbnailText.size() <= 120 &&
+             data.thumbnailPrompt is string && data.thumbnailPrompt.size() <= 800 &&
+             data.videoFormat is string && isValidVideoFormat(data.videoFormat) &&
+             data.durationLabel is string && data.durationLabel.size() <= 40 &&
+             data.status is string && isValidVideoStatus(data.status) &&
+             (!('scheduledAtMillis' in data) || (data.scheduledAtMillis is int && data.scheduledAtMillis >= 0)) &&
+             (!('youtubeVideoId' in data) || (data.youtubeVideoId is string && data.youtubeVideoId.size() <= 100)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidActivityLog(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.action is string && data.action.size() >= 1 && data.action.size() <= 120 &&
+             data.detail is string && data.detail.size() <= 500 &&
+             data.category is string && isValidLogCategory(data.category) &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'channelName', 'niche', 'defaultStyle',
+                         'targetAudience', 'publishingTone', 'autopilotEnabled',
+                         'videosPerWeek', 'preferredPublishHour', 'preferredDays',
+                         'youtubeLinked', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'channelName', 'niche', 'defaultStyle',
+                         'targetAudience', 'publishingTone', 'autopilotEnabled',
+                         'videosPerWeek', 'preferredPublishHour', 'preferredDays',
+                         'youtubeLinked', 'youtubeChannelId', 'youtubeHandle',
+                         'subscriberCount', 'videoCount', 'viewCount',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidChannelProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidChannelProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'channelName', 'niche', 'defaultStyle', 'targetAudience',
+                         'publishingTone', 'autopilotEnabled', 'videosPerWeek',
+                         'preferredPublishHour', 'preferredDays', 'youtubeLinked',
+                         'youtubeChannelId', 'youtubeHandle', 'subscriberCount',
+                         'videoCount', 'viewCount', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /videoProjects/{projectId} {
+        allow get: if isOwner(userId) && isValidId(projectId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(projectId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'topic', 'title', 'altTitles', 'hook',
+                           'script', 'description', 'tags', 'scenes',
+                           'thumbnailText', 'thumbnailPrompt', 'videoFormat',
+                           'durationLabel', 'status', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'topic', 'title', 'altTitles', 'hook',
+                           'script', 'description', 'tags', 'scenes',
+                           'thumbnailText', 'thumbnailPrompt', 'videoFormat',
+                           'durationLabel', 'status', 'scheduledAtMillis',
+                           'youtubeVideoId', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidVideoProject(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(projectId) &&
+                         isValidVideoProject(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'topic', 'title', 'altTitles', 'hook', 'script',
+                           'description', 'tags', 'scenes', 'thumbnailText',
+                           'thumbnailPrompt', 'videoFormat', 'durationLabel',
+                           'status', 'scheduledAtMillis', 'youtubeVideoId',
+                           'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(projectId);
+      }
+
+      match /activityLogs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(logId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'action', 'detail', 'category', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'action', 'detail', 'category', 'createdAt'
+                         ]) &&
+                         isValidActivityLog(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+    }
+  }
+}

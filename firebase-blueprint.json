@@ -1,0 +1,246 @@
+{
+  "entities": {
+    "ChannelProfile": {
+      "title": "ChannelProfile",
+      "description": "User YouTube channel profile, linking status, and automation schedule preferences.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID matching request.auth.uid."
+        },
+        "channelName": {
+          "type": "string",
+          "description": "Display name of the managed YouTube channel."
+        },
+        "niche": {
+          "type": "string",
+          "description": "Primary content topic or niche selected by the creator."
+        },
+        "defaultStyle": {
+          "type": "string",
+          "enum": ["SHORTS", "LONG_FORM", "TUTORIAL", "STORY", "REVIEW"],
+          "description": "Default YouTube video format."
+        },
+        "targetAudience": {
+          "type": "string",
+          "description": "Target audience description used by AI scripts."
+        },
+        "publishingTone": {
+          "type": "string",
+          "description": "Preferred narration tone and style."
+        },
+        "autopilotEnabled": {
+          "type": "boolean",
+          "description": "Whether automatic draft generation and scheduling reminders are active."
+        },
+        "videosPerWeek": {
+          "type": "integer",
+          "description": "Target number of videos per week (1 to 14)."
+        },
+        "preferredPublishHour": {
+          "type": "integer",
+          "description": "Preferred publishing hour in 24-hour format (0 to 23)."
+        },
+        "preferredDays": {
+          "type": "array",
+          "description": "Preferred days of week for publishing (max 7)."
+        },
+        "youtubeLinked": {
+          "type": "boolean",
+          "description": "Whether a real YouTube channel has been linked via Google OAuth."
+        },
+        "youtubeChannelId": {
+          "type": "string",
+          "description": "Real YouTube channel ID returned by YouTube Data API v3."
+        },
+        "youtubeHandle": {
+          "type": "string",
+          "description": "Custom YouTube handle (e.g. @channel)."
+        },
+        "subscriberCount": {
+          "type": "integer",
+          "description": "Live subscriber count fetched from YouTube Data API v3."
+        },
+        "videoCount": {
+          "type": "integer",
+          "description": "Live video count fetched from YouTube Data API v3."
+        },
+        "viewCount": {
+          "type": "integer",
+          "description": "Live total view count fetched from YouTube Data API v3."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "channelName",
+        "niche",
+        "defaultStyle",
+        "targetAudience",
+        "publishingTone",
+        "autopilotEnabled",
+        "videosPerWeek",
+        "preferredPublishHour",
+        "preferredDays",
+        "youtubeLinked",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VideoProject": {
+      "title": "VideoProject",
+      "description": "AI-generated YouTube video production package and publishing schedule entry.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID matching request.auth.uid."
+        },
+        "topic": {
+          "type": "string",
+          "description": "Creator-chosen topic prompt."
+        },
+        "title": {
+          "type": "string",
+          "description": "Primary viral YouTube video title."
+        },
+        "altTitles": {
+          "type": "array",
+          "description": "Alternative title options for A/B testing (max 5)."
+        },
+        "hook": {
+          "type": "string",
+          "description": "Opening hook designed for viewer retention."
+        },
+        "script": {
+          "type": "string",
+          "description": "Full timed narration/voiceover script."
+        },
+        "description": {
+          "type": "string",
+          "description": "SEO-optimized YouTube description with chapters."
+        },
+        "tags": {
+          "type": "array",
+          "description": "SEO tags and hashtags (max 25)."
+        },
+        "scenes": {
+          "type": "array",
+          "description": "Storyboard visual cues and shot list (max 20)."
+        },
+        "thumbnailText": {
+          "type": "string",
+          "description": "Short high-impact text overlay for the thumbnail."
+        },
+        "thumbnailPrompt": {
+          "type": "string",
+          "description": "Visual art direction prompt for generating the thumbnail."
+        },
+        "videoFormat": {
+          "type": "string",
+          "enum": ["SHORTS", "LONG_FORM", "TUTORIAL", "STORY", "REVIEW"],
+          "description": "Format category of the video."
+        },
+        "durationLabel": {
+          "type": "string",
+          "description": "Human-readable target duration label."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["DRAFT", "READY", "SCHEDULED", "PUBLISHED"],
+          "description": "Current publishing pipeline status."
+        },
+        "scheduledAtMillis": {
+          "type": "integer",
+          "description": "Optional planned publish timestamp in epoch milliseconds."
+        },
+        "youtubeVideoId": {
+          "type": "string",
+          "description": "Optional uploaded YouTube video ID returned by YouTube Data API v3."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "topic",
+        "title",
+        "altTitles",
+        "hook",
+        "script",
+        "description",
+        "tags",
+        "scenes",
+        "thumbnailText",
+        "thumbnailPrompt",
+        "videoFormat",
+        "durationLabel",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Chronological channel automation and studio activity log.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID matching request.auth.uid."
+        },
+        "action": {
+          "type": "string",
+          "description": "Short action title."
+        },
+        "detail": {
+          "type": "string",
+          "description": "Additional action detail."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["AI_CREATE", "SCHEDULE", "PUBLISH", "CHANNEL"],
+          "description": "Activity category."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "action", "detail", "category", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/ChannelProfile" },
+      "description": "Owner-isolated channel profile and automation settings."
+    },
+    "/users/{userId}/videoProjects/{projectId}": {
+      "schema": { "$ref": "#/entities/VideoProject" },
+      "description": "Owner-isolated AI YouTube video packages and schedule items."
+    },
+    "/users/{userId}/activityLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Owner-isolated automation and channel activity history."
+    }
+  }
+}
